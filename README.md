@@ -7,6 +7,9 @@ The application provides real-time weather information, location-based weather u
 ## Live Demo
 
 https://weatherapp-phi-lake.vercel.app
+## Screenshots
+<img width="923" height="512" alt="image" src="https://github.com/user-attachments/assets/2ca6d62e-946f-4ac7-8b21-759002998c8c" />
+<img width="1824" height="949" alt="image" src="https://github.com/user-attachments/assets/9b07a26e-d148-43c3-86ae-d3f3cc0eb9aa" />
 
 ## Features
 
