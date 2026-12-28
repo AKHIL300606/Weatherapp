@@ -1,67 +1,47 @@
- const API_KEY = import.meta.env.VITE_WEATHER_API_KEY;
+// Production calls the Vercel Function. Keep the existing local Vite setup for npm run dev.
+async function request(type, fields, signal) {
+  const params = new URLSearchParams({ type, ...fields });
+  let url = "/api/weather?" + params;
 
-// Search weather by city name
+  if (import.meta.env.DEV) {
+    const key = import.meta.env.VITE_WEATHER_API_KEY;
+    if (!key) throw new Error("Missing local weather key");
+    const paths = {
+      current: "/data/2.5/weather",
+      forecast: "/data/2.5/forecast",
+      cities: "/geo/1.0/direct",
+    };
+    params.delete("type");
+    params.set("appid", key);
+    if (type === "cities") params.set("limit", "5");
+    else params.set("units", "metric");
+    if (type === "forecast") params.set("cnt", "8");
+    url = "https://api.openweathermap.org" + paths[type] + "?" + params;
+  }
+
+  const response = await fetch(url, { signal: signal || AbortSignal.timeout(15000) });
+  if (response.status === 404) throw new Error("City or weather endpoint not found");
+  if (response.status === 401) throw new Error("Weather API key invalid or inactive");
+  if (response.status === 429) throw new Error("Too many requests. Try again later.");
+  if (!response.ok) throw new Error("Weather unavailable. Please try again.");
+  if (!response.headers.get("content-type")?.includes("json")) {
+    throw new Error("Weather API missing. Use npm run dev locally.");
+  }
+  return response.json();
+}
+
 export function getWeather(city) {
-  return fetchWeather({ q: city.trim() });
+  return current({ q: city.trim() });
 }
 
-// Get weather using current location
 export function getWeatherByLocation(latitude, longitude) {
-  return fetchWeather({
-    lat: latitude,
-    lon: longitude,
-  });
+  return current({ lat: latitude, lon: longitude });
 }
 
-// Fetch weather information
-async function fetchWeather(location) {
-  if (!API_KEY) {
-    throw new Error("API key is missing");
-  }
-
-  const params = new URLSearchParams({
-    ...location,
-    appid: API_KEY,
-    units: "metric",
-  });
-
-  let response;
-
-  try {
-    response = await fetch(
-      `https://api.openweathermap.org/data/2.5/weather?${params}`,
-      { signal: AbortSignal.timeout(12000) }
-    );
-  } catch (error) {
-    if (error.name === "TimeoutError") {
-      throw new Error("Weather request timed out. Try again.");
-    }
-
-    throw new Error("Check your internet connection");
-  }
-
-  if (!response.ok) {
-    if (response.status === 404) {
-      throw new Error("City not found");
-    }
-
-    if (response.status === 401) {
-      throw new Error("API key invalid or not activated");
-    }
-
-    if (response.status === 429) {
-      throw new Error("Too many requests. Try again later.");
-    }
-
-    throw new Error("Unable to fetch weather");
-  }
-
-  const data = await response.json();
-
+async function current(fields) {
+  const data = await request("current", fields);
   const id = data.weather[0].id;
-
   let code = 0;
-
   if (id >= 200 && id < 300) code = 95;
   else if (id >= 300 && id < 400) code = 51;
   else if (id >= 500 && id < 600) code = 61;
@@ -72,32 +52,22 @@ async function fetchWeather(location) {
   else if (id >= 803) code = 3;
 
   return {
-    city: data.name || location.q || "Current location",
+    city: data.name || fields.q || "Current location",
+    country: data.sys.country,
     latitude: data.coord.lat,
     longitude: data.coord.lon,
-    country: data.sys.country,
     temperature: data.main.temp,
     humidity: data.main.humidity,
     feelsLike: data.main.feels_like,
     wind: Number((data.wind.speed * 3.6).toFixed(1)),
-    code: code,
+    code,
     isDay: data.weather[0].icon.endsWith("d"),
   };
 }
-// Get city suggestions
+
 export async function getCitySuggestions(city, signal) {
-  const response = await fetch(
-    `https://api.openweathermap.org/geo/1.0/direct?q=${encodeURIComponent(city.trim())}&limit=5&appid=${API_KEY}`,
-    { signal }
-  );
-
-  if (!response.ok) {
-    throw new Error("Unable to fetch suggestions");
-  }
-
-  const data = await response.json();
-
-  return data.map((place) => ({
+  const data = await request("cities", { q: city.trim() }, signal);
+  return data.map(place => ({
     name: place.name,
     state: place.state || "",
     country: place.country,
@@ -105,35 +75,17 @@ export async function getCitySuggestions(city, signal) {
     longitude: place.lon,
   }));
 }
-// Next 24 hours weather forecast
+
 export async function getForecast(latitude, longitude) {
-  const response = await fetch(
-    `https://api.openweathermap.org/data/2.5/forecast?lat=${latitude}&lon=${longitude}&appid=${API_KEY}&units=metric&cnt=8`
-  );
-
-  if (!response.ok) {
-    throw new Error("Unable to fetch forecast");
-  }
-
-  const data = await response.json();
-
-  return data.list.map((item) => {
-    const localTime = new Date(
-      (item.dt + data.city.timezone) * 1000
-    );
-
-    return {
-      time: localTime.toLocaleTimeString("en-US", {
-        hour: "numeric",
-        minute: "2-digit",
-        hour12: true,
-        timeZone: "UTC",
-      }),
-      temperature: item.main.temp,
-      description: item.weather[0].main,
-      icon: item.weather[0].icon,
-      humidity: item.main.humidity,
-      rainChance: Math.round(item.pop * 100),
-    };
-  });
+  const data = await request("forecast", { lat: latitude, lon: longitude });
+  return data.list.map(item => ({
+    time: new Date((item.dt + data.city.timezone) * 1000).toLocaleTimeString("en-US", {
+      hour: "numeric", minute: "2-digit", hour12: true, timeZone: "UTC",
+    }),
+    temperature: item.main.temp,
+    description: item.weather[0].main,
+    icon: item.weather[0].icon,
+    humidity: item.main.humidity,
+    rainChance: Math.round((item.pop ?? 0) * 100),
+  }));
 }
