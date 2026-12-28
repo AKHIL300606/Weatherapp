@@ -1,16 +1,108 @@
-# React + Vite
+# Weather App
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A responsive weather dashboard developed as part of the Sapphire IQ Frontend Development Internship.
 
-Currently, two official plugins are available:
+The application provides real-time weather information, location-based weather updates, city search suggestions and weather forecasts using the OpenWeatherMap API.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Live Demo
 
-## React Compiler
+https://weatherapp-phi-lake.vercel.app
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Features
 
-## Expanding the Oxlint configuration
+- Real-time weather information
+- Automatic location detection
+- Default weather for Hyderabad
+- City search with autocomplete suggestions
+- Recent search history using localStorage
+- Use My Current Location button
+- Celsius and Fahrenheit conversion
+- Next 24-hour forecast at 3-hour intervals
+- Dynamic weather backgrounds
+- Humidity, wind speed and feels-like temperature
+- Loading indicators and error handling
+- Responsive design for mobile and desktop
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Tech Stack
+
+- React.js
+- Material UI (MUI)
+- JavaScript
+- HTML5 and CSS3
+- OpenWeatherMap REST API
+- Fetch API with Async/Await
+- Vite
+- Vercel Functions
+
+## Installation and Setup
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/AKHIL300606/Weatherapp.git
+```
+
+### 2. Navigate to the project directory
+
+```bash
+cd Weatherapp
+```
+
+### 3. Install dependencies
+
+```bash
+npm install
+```
+
+### 4. Configure environment variables
+
+Create a `.env` file in the project root directory.
+
+```env
+VITE_WEATHER_API_KEY=your_openweathermap_api_key
+```
+
+Get an API key from https://openweathermap.org/
+
+Do not commit your actual API key.
+
+### 5. Run the application
+
+```bash
+npm run dev
+```
+
+### 6. Build for production
+
+```bash
+npm run build
+```
+
+### 7. Run lint checks
+
+```bash
+npm run lint
+```
+
+## Deployment
+
+The application is deployed on Vercel.
+
+Production API requests are handled through a Vercel
+Function using the WEATHER_API_KEY environment variable.
+
+## API Integration
+
+- Current Weather Data API
+- Geocoding API
+- 5 Day / 3 Hour Forecast API
+
+## Author
+
+Akhil Kumar
+
+GitHub: https://github.com/AKHIL300606
+
+## Internship
+
+Sapphire IQ – Frontend Development Internship
